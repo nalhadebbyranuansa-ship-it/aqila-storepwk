@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AQILA STOREPWK — Toko Online Resmi</title>
+  <meta name="description" content="Toko online resmi AQILA STOREPWK. Database produk & stok real-time dari Google Spreadsheet, pemesanan cepat via WhatsApp." />
+  <meta name="theme-color" content="#0d1216" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://nalhadebbyranuansa-ship-it.github.io/aqila-storepwk/" />
+  <meta property="og:title" content="AQILA STOREPWK — Toko Online Resmi" />
+  <meta property="og:description" content="Belanja produk pilihan AQILA STOREPWK dengan stok real-time dari Google Spreadsheet & pemesanan cepat langsung ke WhatsApp." />
+  <meta property="og:image" content="https://nalhadebbyranuansa-ship-it.github.io/aqila-storepwk/assets/logo.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/jpeg" href="./assets/logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="Beranda AQILA STOREPWK">
+        <div class="brand-logo-wrap">
+          <img src="./assets/logo.jpg" alt="Logo AQILA STOREPWK" />
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title" id="ui-store-name">AQILA STOREPWK</h1>
+          <p class="brand-sub" id="ui-store-tagline">Gear &amp; Lifestyle Pilihan • Order Mudah via WhatsApp</p>
+        </div>
+      </a>
+
+      <div class="header-actions">
+        <div id="sync-pill" class="sync-pill" title="Sumber data produk">
+          <span class="sync-dot" aria-hidden="true"></span>
+          <span id="sync-status-text">Katalog Lokal</span>
+        </div>
+
+        <button id="btn-sync-now" type="button" class="btn btn-ghost btn-sm" title="Tarik ulang stok & link foto terbaru dari Google Spreadsheet">
+          🔄 <span class="hide-xs">Sync Stok &amp; Foto</span>
+        </button>
+
+        <button id="btn-share-store" type="button" class="btn btn-ghost btn-sm" title="Salin atau bagikan link toko online ke pelanggan">
+          🔗 <span class="hide-xs">Bagikan Toko</span>
+        </button>
+
+        <button id="btn-open-settings" type="button" class="btn btn-ghost btn-sm" title="Pengaturan Google Spreadsheet, Stok & Link Foto">
+          ⚙ <span class="hide-xs">Sheet &amp; Admin</span>
+        </button>
+
+        <button id="btn-open-cart" type="button" class="btn btn-gold btn-sm cart-trigger" aria-label="Buka keranjang belanja">
+          🛒 Keranjang <span id="cart-count" class="cart-badge">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <section class="hero" aria-label="Pengenalan toko">
+      <div class="hero-card">
+        <div>
+          <span class="hero-eyebrow">★ Stok Live Google Spreadsheet • Fast Order WhatsApp</span>
+          <h2 class="hero-title">
+            Koleksi Pilihan <span>AQILA STOREPWK</span> Siap Kirim
+          </h2>
+          <p class="hero-desc">
+            Stok dan galeri foto produk tersinkronisasi langsung dengan Google Spreadsheet. Produk dengan stok kosong otomatis disembunyikan agar Anda hanya melihat barang yang siap dipesan via WhatsApp.
+          </p>
+          <div class="hero-cta-row">
+            <a href="#katalog" class="btn btn-gold">Jelajahi Katalog Ready</a>
+            <a id="hero-wa-link" href="https://wa.me/6287779956060" target="_blank" rel="noopener" class="btn btn-wa">
+              💬 Chat Admin WhatsApp
+            </a>
+          </div>
+        </div>
+
+        <div class="hero-stats-panel" aria-label="Ringkasan stok toko">
+          <div class="stat-box">
+            <div class="stat-value" id="stat-ready-products">-</div>
+            <div class="stat-label">Produk Ready Tampil</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-value" id="stat-ready-variants">-</div>
+            <div class="stat-label">Varian Tersedia</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-value" id="stat-categories">-</div>
+            <div class="stat-label">Kategori Produk</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-value" id="stat-hidden-empty">-</div>
+            <div class="stat-label">Stok 0 Disembunyikan</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="katalog" class="controls-section" aria-label="Pencarian dan filter produk">
+      <div class="controls-top">
+        <div class="search-box">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.35-4.35"></path>
+          </svg>
+          <input
+            id="search-input"
+            type="search"
+            class="input"
+            placeholder="Cari nama produk, kategori, barcode induk atau varian..."
+            aria-label="Cari produk"
+          />
+        </div>
+
+        <select id="sort-select" class="select" aria-label="Urutkan produk" style="width:auto;min-width:175px;">
+          <option value="featured">Stok Terbanyak</option>
+          <option value="discount-desc">Diskon Terbesar</option>
+          <option value="price-asc">Harga Termurah</option>
+          <option value="price-desc">Harga Termahal</option>
+          <option value="name-asc">Nama A - Z</option>
+        </select>
+
+        <button id="btn-filter-discount" type="button" class="toggle-chip" aria-pressed="false">
+          🏷 Promo Diskon
+        </button>
+
+        <button id="btn-min-stock-toggle" type="button" class="toggle-chip is-active" aria-pressed="true" title="Produk stok 0 otomatis disembunyikan">
+          ✅ Hanya Stok Ready
+        </button>
+      </div>
+
+      <div id="category-rail" class="category-rail" role="tablist" aria-label="Filter kategori"></div>
+    </section>
+
+    <div class="catalog-meta-bar">
+      <div id="catalog-summary">Memuat katalog produk...</div>
+      <div id="last-sync-info"></div>
+    </div>
+
+    <div id="product-grid" class="product-grid" aria-live="polite"></div>
+
+    <div id="empty-state" class="empty-state hidden">
+      <h3 style="margin:0 0 8px;font-family:var(--font-display);">Produk tidak ditemukan</h3>
+      <p style="margin:0 0 16px;color:var(--text-secondary);">
+        Coba ubah kata kunci pencarian, pilih kategori lain, atau perbarui stok dari Google Spreadsheet.
+      </p>
+      <button id="btn-reset-filter" type="button" class="btn btn-gold btn-sm">Reset Filter</button>
+    </div>
+
+    <div class="pagination-bar">
+      <div id="page-info" style="color:var(--text-muted);font-size:0.86rem;">Halaman 1</div>
+      <div style="display:flex;gap:8px;">
+        <button id="btn-prev-page" type="button" class="btn btn-ghost btn-sm">← Sebelumnya</button>
+        <button id="btn-next-page" type="button" class="btn btn-ghost btn-sm">Berikutnya →</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong style="color:var(--accent-gold-bright);">AQILA STOREPWK</strong> — Terhubung dengan Google Spreadsheet &amp; WhatsApp Checkout.
+      </div>
+      <div>
+        WhatsApp Order: <a id="footer-wa-link" href="https://wa.me/6287779956060" target="_blank" rel="noopener" style="color:var(--accent-gold);">0877-7995-6060</a>
+        <span style="margin:0 8px;opacity:0.4;">•</span>
+        <button id="btn-footer-admin" type="button" style="background:none;border:none;padding:0;color:var(--text-muted);text-decoration:underline;font-size:0.82rem;">Panel Admin</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal Detail Produk & Pemilih Varian -->
+  <div id="product-modal" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pm-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span id="pm-category" style="font-size:0.75rem;color:var(--accent-gold);font-weight:700;letter-spacing:0.08em;">KATEGORI</span>
+          <h2 id="pm-title">Detail Produk</h2>
+        </div>
+        <button id="btn-close-product-modal" type="button" class="btn btn-ghost btn-sm" aria-label="Tutup detail produk">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="detail-grid">
+          <div>
+            <div class="gallery-main">
+              <img id="pm-main-img" src="./assets/logo.jpg" alt="Foto Produk" />
+            </div>
+            <div id="pm-thumbs" class="gallery-thumbs"></div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;">
+            <div id="pm-sku" style="font-family:var(--font-mono);font-size:0.78rem;color:var(--text-muted);margin-bottom:8px;"></div>
+
+            <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+              <span id="pm-price-now" class="price-now" style="font-size:1.6rem;">Rp 0</span>
+              <span id="pm-price-old" class="price-old" style="font-size:0.95rem;"></span>
+              <span id="pm-discount-badge" class="badge badge-discount hidden">-0%</span>
+            </div>
+
+            <div id="pm-stock-status" style="font-size:0.86rem;font-weight:600;margin-bottom:16px;"></div>
+
+            <div style="font-size:0.82rem;font-weight:700;color:var(--text-secondary);">Pilih Varian Ready (Ukuran / Warna):</div>
+            <div id="pm-variant-list" class="variant-grid"></div>
+
+            <div style="display:flex;align-items:center;gap:12px;margin-top:auto;padding-top:14px;border-top:1px solid var(--border-subtle);flex-wrap:wrap;">
+              <div class="qty-stepper" aria-label="Jumlah beli">
+                <button id="pm-qty-minus" type="button" aria-label="Kurangi jumlah">−</button>
+                <input id="pm-qty" type="number" min="1" value="1" aria-label="Jumlah produk" />
+                <button id="pm-qty-plus" type="button" aria-label="Tambah jumlah">+</button>
+              </div>
+
+              <button id="btn-pm-add-cart" type="button" class="btn btn-gold" style="flex:1;">
+                🛒 Tambah Keranjang
+              </button>
+
+              <button id="btn-pm-direct-wa" type="button" class="btn btn-wa" style="flex:1;">
+                💬 Beli via WhatsApp
+              </button>
+
+              <button id="btn-pm-share" type="button" class="btn btn-ghost btn-sm" title="Salin link produk ini untuk dibagikan">
+                🔗 Bagikan
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-over Keranjang & Checkout WhatsApp -->
+  <div id="cart-drawer" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cart-drawer-title">
+    <div class="drawer-panel">
+      <div class="modal-head">
+        <h2 id="cart-drawer-title">🛒 Keranjang Belanja</h2>
+        <button id="btn-close-cart" type="button" class="btn btn-ghost btn-sm" aria-label="Tutup keranjang">✕</button>
+      </div>
+
+      <div class="drawer-body">
+        <div id="cart-items-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+        <div id="cart-empty-msg" class="empty-state" style="padding:36px 16px;">
+          <p style="margin:0;color:var(--text-secondary);">Keranjang masih kosong. Pilih produk ready di katalog untuk mulai berbelanja.</p>
+        </div>
+
+        <div id="checkout-form-wrap" class="hidden" style="margin-top:8px;padding-top:14px;border-top:1px solid var(--border-subtle);">
+          <h3 style="margin:0 0 10px;font-family:var(--font-display);font-size:0.98rem;">Data Pemesan (WhatsApp)</h3>
+          <div class="form-group">
+            <label class="form-label" for="co-name">Nama Penerima *</label>
+            <input id="co-name" class="input" placeholder="Contoh: Budi Santoso" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="co-phone">No. HP / WhatsApp *</label>
+            <input id="co-phone" class="input" placeholder="0812xxxxxxxx" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="co-shipping">Metode Pengiriman</label>
+            <select id="co-shipping" class="select">
+              <option value="Kirim Ekspedisi (JNE / J&T / SiCepat)">Kirim Ekspedisi (JNE / J&amp;T / SiCepat)</option>
+              <option value="Ambil Langsung di Toko (Purwakarta)">Ambil Langsung di Toko (Purwakarta)</option>
+              <option value="Kurir Lokal / COD Area Purwakarta">Kurir Lokal / COD Area Purwakarta</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="co-address">Alamat Lengkap / Catatan</label>
+            <textarea id="co-address" class="textarea" rows="2" placeholder="Tulis alamat lengkap atau catatan tambahan..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-footer">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:0.84rem;color:var(--text-secondary);">
+          <span>Total Hemat Diskon</span>
+          <span id="cart-total-savings" style="color:var(--success);font-weight:600;">Rp 0</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <span style="font-weight:700;">Total Estimasi</span>
+          <span id="cart-total-price" class="price-now" style="font-size:1.25rem;">Rp 0</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="btn-clear-cart" type="button" class="btn btn-danger btn-sm">Kosongkan</button>
+          <button id="btn-checkout-wa" type="button" class="btn btn-wa" style="flex:1;">
+            💬 Pesan Sekarang via WhatsApp
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Pengaturan Google Spreadsheet & Admin Edit Stok / Link Foto -->
+  <div id="settings-modal" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="settings-title">⚙ Koneksi Google Spreadsheet &amp; Edit Stok / Foto</h2>
+        <button id="btn-close-settings" type="button" class="btn btn-ghost btn-sm" aria-label="Tutup pengaturan">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="tab-bar" role="tablist">
+          <button id="tab-btn-connection" type="button" class="btn btn-gold btn-sm">1. Koneksi Google Sheet &amp; WA</button>
+          <button id="tab-btn-admin-edit" type="button" class="btn btn-ghost btn-sm">2. Edit Stok &amp; Link Foto</button>
+        </div>
+
+        <!-- Tab 1: Koneksi -->
+        <div id="tab-panel-connection">
+          <div class="notice-box">
+            <strong>2 Cara Menghubungkan Google Spreadsheet Anda:</strong><br />
+            • <strong>Cara Cepat (Baca Stok &amp; Foto Live):</strong> Bagikan Google Spreadsheet (<code>Anyone with the link → Viewer</code>) lalu tempel Link/ID Sheet di bawah.<br />
+            • <strong>Cara Lengkap (2-Arah Read + Write):</strong> Pasang <code>google-apps-script/Code.gs</code> di <em>Extensions → Apps Script</em> lalu tempel URL Web App <code>/exec</code> agar Anda bisa update stok, link 6 foto, dan mencatat order WA langsung ke Spreadsheet.
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="cfg-wa-number">Nomor WhatsApp Admin (Format Internasional 62...)</label>
+            <input id="cfg-wa-number" class="input" placeholder="6287779956060" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="cfg-sheet-id">Link atau ID Google Spreadsheet (atau URL CSV Publik)</label>
+            <input id="cfg-sheet-id" class="input" placeholder="https://docs.google.com/spreadsheets/d/1ABC.../edit atau ID Sheet" />
+            <div class="form-hint">Kosongkan kedua URL di bawah untuk memakai katalog bawaan dari file Excel Anda.</div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="cfg-sheet-name">Nama Tab / Sheet</label>
+              <input id="cfg-sheet-name" class="input" placeholder="Sheet1" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="cfg-min-stock">Aturan Tampil Stok di Etalase</label>
+              <select id="cfg-min-stock" class="select">
+                <option value="1">Sembunyikan Stok 0 (Tampil Stok ≥ 1)</option>
+                <option value="2">Tampilkan Stok &gt; 1 (Sembunyikan Stok 0 &amp; 1)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="cfg-script-url">URL Google Apps Script Web App (/exec) — Opsional untuk Update dari Web</label>
+            <input id="cfg-script-url" class="input" placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="cfg-sync-sec">Auto-Refresh dari Sheet (detik)</label>
+              <input id="cfg-sync-sec" type="number" min="0" class="input" placeholder="120" />
+            </div>
+            <div class="form-group" style="display:flex;align-items:flex-end;">
+              <label class="toggle-chip" style="width:100%;justify-content:center;">
+                <input id="cfg-auto-deduct" type="checkbox" style="margin-right:6px;" />
+                Potong stok otomatis saat Checkout WA
+              </label>
+            </div>
+          </div>
+
+          <div id="cfg-test-status" class="notice-box hidden" style="margin-top:4px;"></div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">
+            <button id="btn-save-config" type="button" class="btn btn-gold">💾 Simpan &amp; Sinkronkan Sekarang</button>
+            <button id="btn-test-connection" type="button" class="btn btn-ghost">🔌 Test Koneksi Sheet</button>
+            <button id="btn-reset-config" type="button" class="btn btn-ghost">Reset ke Default</button>
+          </div>
+        </div>
+
+        <!-- Tab 2: Edit Stok & Foto -->
+        <div id="tab-panel-admin-edit" class="hidden">
+          <div class="notice-box">
+            Cari produk berdasarkan nama atau <code>BARCODE_VARIAN</code> (termasuk produk yang stoknya <strong>0</strong>) untuk memperbarui stok &amp; 6 link foto (<code>GAMBAR_1..GAMBAR_6</code>). Perubahan akan langsung tersimpan ke Google Spreadsheet jika URL Apps Script sudah terpasang.
+          </div>
+
+          <div style="display:flex;gap:8px;margin-bottom:14px;">
+            <input id="adm-search" class="input" placeholder="Cari nama produk atau barcode varian (contoh: 910004166001)..." />
+          </div>
+
+          <div id="adm-search-results" style="max-height:170px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:16px;"></div>
+
+          <form id="adm-edit-form" class="hidden" style="padding:16px;border-radius:var(--radius-md);background:var(--bg-surface);border:1px solid var(--border-gold);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <div>
+                <div id="adm-form-title" style="font-family:var(--font-display);font-weight:700;">Edit Varian</div>
+                <div id="adm-form-sku" style="font-family:var(--font-mono);font-size:0.76rem;color:var(--text-muted);"></div>
+              </div>
+              <span class="badge badge-stock" style="position:static;">Google Sheet Row</span>
+            </div>
+
+            <div class="adm-metrics-grid">
+              <div class="form-group" style="margin:0;">
+                <label class="form-label" for="adm-stok">Stok Produk</label>
+                <input id="adm-stok" type="number" min="0" class="input" />
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label class="form-label" for="adm-bandrol">Harga Bandrol</label>
+                <input id="adm-bandrol" type="number" min="0" class="input" />
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label class="form-label" for="adm-diskon">Diskon (%)</label>
+                <input id="adm-diskon" type="number" min="0" max="100" step="0.01" class="input" />
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label class="form-label" for="adm-jual">Harga Jual</label>
+                <input id="adm-jual" type="number" min="0" class="input" />
+              </div>
+            </div>
+
+            <div class="form-label" style="margin-bottom:8px;">Link Foto Produk (GAMBAR_1 s/d GAMBAR_6)</div>
+            <div class="photo-edit-grid" id="adm-photo-inputs"></div>
+
+            <div style="display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap;">
+              <input id="adm-pin" type="password" class="input" style="max-width:190px;" placeholder="PIN Admin (jika diset)" />
+              <button type="submit" class="btn btn-gold">💾 Simpan Stok &amp; Link Foto ke Google Sheet</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
