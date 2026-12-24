@@ -292,7 +292,10 @@
     <div class="modal-card">
       <div class="modal-head">
         <h2 id="settings-title">⚙ Koneksi Google Spreadsheet &amp; Edit Stok / Foto</h2>
-        <button id="btn-close-settings" type="button" class="btn btn-ghost btn-sm" aria-label="Tutup pengaturan">✕</button>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button id="btn-lock-admin" type="button" class="btn btn-danger btn-sm" title="Kunci kembali akses admin">🔒 Kunci</button>
+          <button id="btn-close-settings" type="button" class="btn btn-ghost btn-sm" aria-label="Tutup pengaturan">✕</button>
+        </div>
       </div>
 
       <div class="modal-body">
@@ -410,6 +413,41 @@
             </div>
           </form>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Login Password Admin -->
+  <div id="admin-login-modal" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="admin-login-title">
+    <div class="modal-card modal-sm" style="max-width:440px;">
+      <div class="modal-head">
+        <h2 id="admin-login-title">🔐 Login Panel Admin</h2>
+        <button id="btn-close-admin-login" type="button" class="btn btn-ghost btn-sm" aria-label="Tutup login admin">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0 0 14px;color:var(--text-secondary);font-size:0.88rem;">
+          Masukkan password admin untuk mengakses pengaturan Google Spreadsheet serta edit stok &amp; link foto produk.
+        </p>
+        <form id="admin-login-form">
+          <div class="form-group">
+            <label class="form-label" for="admin-login-password">Password Admin</label>
+            <div style="display:flex;gap:8px;">
+              <input
+                id="admin-login-password"
+                type="password"
+                class="input"
+                placeholder="Masukkan password admin..."
+                autocomplete="current-password"
+                required
+              />
+              <button id="btn-toggle-pw" type="button" class="btn btn-ghost btn-sm" title="Tampilkan / sembunyikan password" aria-label="Tampilkan password">👁</button>
+            </div>
+          </div>
+          <div id="admin-login-error" class="notice-box hidden" style="background:var(--danger-dim);border-color:rgba(248,113,113,0.4);color:#fecaca;margin-bottom:14px;">
+            Password salah. Silakan coba lagi.
+          </div>
+          <button type="submit" class="btn btn-gold" style="width:100%;">🔓 Buka Panel Admin</button>
+        </form>
       </div>
     </div>
   </div>
