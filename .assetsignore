@@ -1,0 +1,10 @@
+_worker.js
+_routes.json
+wrangler.jsonc
+google-apps-script
+README.md
+.assetsignore
+.nojekyll
+**/.git
+**/.DS_Store
+**/node_modules
