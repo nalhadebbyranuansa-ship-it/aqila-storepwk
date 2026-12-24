@@ -1,0 +1,11 @@
+{
+  "name": "aqilastorepwk",
+  "pages_build_output_dir": ".",
+  "compatibility_date": "2026-12-24",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  }
+}
