@@ -8,6 +8,13 @@ import {
   searchVariantsRemote,
   updateVariantToSheet
 } from "./sheets-service.js";
+import {
+  fetchDistricts,
+  fetchProvinces,
+  fetchRegencies,
+  fetchVillages,
+  JNT_ORIGIN
+} from "./regions-service.js";
 
 const CONFIG_KEY = "aqila_storepwk_config_v2";
 const CART_KEY = "aqila_storepwk_cart_v1";
@@ -135,9 +142,11 @@ function getCustomerStoreUrl(productBarcodeInduk = "") {
 
 function applyAdminVisibility() {
   const params = new URLSearchParams(window.location.search);
-  const isLocal = ["localhost", "127.0.0.1", ""].includes(window.location.hostname);
-  const showAdminBtn = isLocal || params.get("admin") === "1";
-  $("btn-open-settings").classList.toggle("hidden", !showAdminBtn);
+  const isAdminView = params.get("admin") === "1";
+  $("btn-open-settings").classList.toggle("hidden", !isAdminView);
+  $("sync-pill").classList.toggle("hidden", !isAdminView);
+  $("btn-sync-now").classList.toggle("hidden", !isAdminView);
+  $("last-sync-info").classList.toggle("hidden", !isAdminView);
 }
 
 async function sha256Hex(text) {
@@ -271,13 +280,6 @@ function rebuildCatalog(rawItems, sourceLabel, updatedAt, hiddenOverride = null)
   }
   state.categories = Array.from(catCounts.entries())
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-
-  // Update Hero Stats
-  const finalHiddenCount = typeof hiddenOverride === "number" ? hiddenOverride : hiddenEmptyProducts;
-  $("stat-ready-products").textContent = availableProducts.length.toLocaleString("id-ID");
-  $("stat-ready-variants").textContent = readyVariantCount.toLocaleString("id-ID");
-  $("stat-categories").textContent = state.categories.length.toLocaleString("id-ID");
-  $("stat-hidden-empty").textContent = finalHiddenCount.toLocaleString("id-ID");
 
   const timeStr = updatedAt
     ? new Date(updatedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
@@ -678,6 +680,7 @@ function renderCartDrawer() {
 
   $("cart-total-savings").textContent = formatRp(savings);
   $("cart-total-price").textContent = formatRp(total);
+  updateJntPreview();
 
   list.querySelectorAll("[data-cart-minus]").forEach((b) => {
     b.addEventListener("click", () => {
@@ -712,6 +715,57 @@ function renderCartDrawer() {
   });
 }
 
+function getSelectedOptionText(selectEl) {
+  if (!selectEl || selectEl.selectedIndex < 0) return "";
+  const opt = selectEl.options[selectEl.selectedIndex];
+  return opt && opt.value ? opt.textContent.trim() : "";
+}
+
+function getSelectedRegionData() {
+  const provinsi = getSelectedOptionText($("co-provinsi"));
+  const kota = getSelectedOptionText($("co-kota"));
+  const kecamatan = getSelectedOptionText($("co-kecamatan"));
+  const kelurahan = getSelectedOptionText($("co-kelurahan"));
+  return { provinsi, kota, kecamatan, kelurahan };
+}
+
+function updateJntPreview() {
+  const totalQty = state.cart.reduce((sum, it) => sum + (Number(it.qty) || 0), 0);
+  const weightGr = Math.max(350, totalQty * 350);
+  const weightEl = $("co-jnt-weight");
+  if (weightEl) {
+    weightEl.textContent = weightGr >= 1000
+      ? `${(weightGr / 1000).toFixed(2).replace(/\.00$/, "")} kg (${weightGr} gr)`
+      : `${weightGr} gr`;
+  }
+
+  const destEl = $("co-jnt-dest");
+  if (destEl) {
+    const r = getSelectedRegionData();
+    const parts = [r.kelurahan, r.kecamatan, r.kota, r.provinsi].filter(Boolean);
+    destEl.textContent = parts.length > 0 ? parts.join(", ") : "Pilih wilayah tujuan di atas";
+  }
+}
+
+function setSelectOptions(selectEl, placeholder, items) {
+  selectEl.innerHTML = `<option value="">${esc(placeholder)}</option>` +
+    items.map((it) => `<option value="${esc(it.id)}">${esc(it.name)}</option>`).join("");
+  selectEl.disabled = items.length === 0;
+}
+
+let regionsLoaded = false;
+async function ensureProvincesLoaded() {
+  if (regionsLoaded) return;
+  const provEl = $("co-provinsi");
+  try {
+    const list = await fetchProvinces();
+    setSelectOptions(provEl, "-- Pilih Provinsi --", list);
+    regionsLoaded = true;
+  } catch {
+    provEl.innerHTML = '<option value="">Gagal memuat provinsi (refresh halaman)</option>';
+  }
+}
+
 async function sendWhatsAppOrder(items, customer = null) {
   const waNumber = String(state.config.WHATSAPP_NUMBER || "6287779956060").replace(/\D/g, "");
   const orderId = "AQ-" + new Date().toISOString().slice(2, 10).replaceAll("-", "") + "-" + Math.floor(100 + Math.random() * 900);
@@ -731,18 +785,23 @@ async function sendWhatsAppOrder(items, customer = null) {
     `🧾 *No. Order:* ${orderId}\n\n` +
     `${lines}\n\n` +
     `📦 *Total Item:* ${totalQty} pcs\n` +
-    `💰 *Total Estimasi:* *${formatRp(total)}*\n`;
+    `💰 *Total Produk:* *${formatRp(total)}*\n`;
 
   if (customer) {
     message +=
       `\n👤 *Data Pemesan:*\n` +
       `• Nama: ${customer.name}\n` +
       `• No. WA: ${customer.phone}\n` +
-      `• Pengiriman: ${customer.shipping}\n` +
-      (customer.address ? `• Alamat/Catatan: ${customer.address}\n` : "");
+      `• Kel/Desa: ${customer.kelurahan}\n` +
+      `• Kecamatan: ${customer.kecamatan}\n` +
+      `• Kab/Kota: ${customer.kota}\n` +
+      `• Provinsi: ${customer.provinsi}\n` +
+      `• Detail Alamat: ${customer.address}\n` +
+      `\n🚚 *Ekspedisi:* ${JNT_ORIGIN.kurir}\n` +
+      `• Asal Kirim: ${JNT_ORIGIN.label}\n`;
   }
 
-  message += `\nMohon info konfirmasi ketersediaan & total ongkir/pembayaran. Terima kasih!`;
+  message += `\nMohon info konfirmasi ketersediaan & total ongkir J&T Express + total pembayaran. Terima kasih!`;
 
   // Catat ke Google Sheet PESANAN_ONLINE jika Apps Script tersedia
   if (String(state.config.APPS_SCRIPT_URL || "").trim()) {
@@ -751,7 +810,9 @@ async function sendWhatsAppOrder(items, customer = null) {
         orderId,
         customerName: customer?.name || "Order Langsung WA",
         customerPhone: customer?.phone || "-",
-        customerNote: customer ? `${customer.shipping} | ${customer.address}` : "Direct WhatsApp Product Modal",
+        customerNote: customer
+          ? `${JNT_ORIGIN.kurir} | ${customer.address}, Kel. ${customer.kelurahan}, Kec. ${customer.kecamatan}, ${customer.kota}, ${customer.provinsi}`
+          : "Direct WhatsApp Product Modal",
         deductStock: Boolean(state.config.AUTO_DEDUCT_STOCK_ON_ORDER),
         items
       });
@@ -993,14 +1054,74 @@ function bindEvents() {
     shareLink("AQILA STOREPWK — Toko Online Resmi", "Belanja produk ready AQILA STOREPWK & pesan via WhatsApp:", shareUrl);
   });
 
-  // Cart drawer
+  // Cart drawer & Cascade Wilayah Indonesia + Cek Ongkir J&T Express
   $("btn-open-cart").addEventListener("click", () => {
     renderCartDrawer();
+    ensureProvincesLoaded();
     $("cart-drawer").classList.remove("hidden");
   });
   $("btn-close-cart").addEventListener("click", () => $("cart-drawer").classList.add("hidden"));
   $("cart-drawer").addEventListener("click", (e) => {
     if (e.target === $("cart-drawer")) $("cart-drawer").classList.add("hidden");
+  });
+
+  $("co-provinsi").addEventListener("change", async (e) => {
+    const provId = e.target.value;
+    setSelectOptions($("co-kota"), provId ? "Memuat Kab/Kota..." : "Pilih Provinsi terlebih dahulu", []);
+    setSelectOptions($("co-kecamatan"), "Pilih Kab/Kota terlebih dahulu", []);
+    setSelectOptions($("co-kelurahan"), "Pilih Kecamatan terlebih dahulu", []);
+    updateJntPreview();
+    if (!provId) return;
+    try {
+      const regs = await fetchRegencies(provId);
+      setSelectOptions($("co-kota"), "-- Pilih Kabupaten / Kota --", regs);
+    } catch {
+      setSelectOptions($("co-kota"), "Gagal memuat Kab/Kota", []);
+    }
+  });
+
+  $("co-kota").addEventListener("change", async (e) => {
+    const regId = e.target.value;
+    setSelectOptions($("co-kecamatan"), regId ? "Memuat Kecamatan..." : "Pilih Kab/Kota terlebih dahulu", []);
+    setSelectOptions($("co-kelurahan"), "Pilih Kecamatan terlebih dahulu", []);
+    updateJntPreview();
+    if (!regId) return;
+    try {
+      const dists = await fetchDistricts(regId);
+      setSelectOptions($("co-kecamatan"), "-- Pilih Kecamatan --", dists);
+    } catch {
+      setSelectOptions($("co-kecamatan"), "Gagal memuat Kecamatan", []);
+    }
+  });
+
+  $("co-kecamatan").addEventListener("change", async (e) => {
+    const distId = e.target.value;
+    setSelectOptions($("co-kelurahan"), distId ? "Memuat Kel/Desa..." : "Pilih Kecamatan terlebih dahulu", []);
+    updateJntPreview();
+    if (!distId) return;
+    try {
+      const vils = await fetchVillages(distId);
+      setSelectOptions($("co-kelurahan"), "-- Pilih Kelurahan / Desa --", vils);
+    } catch {
+      setSelectOptions($("co-kelurahan"), "Gagal memuat Kel/Desa", []);
+    }
+  });
+
+  $("co-kelurahan").addEventListener("change", updateJntPreview);
+
+  $("btn-cek-ongkir-jnt").addEventListener("click", async () => {
+    const reg = getSelectedRegionData();
+    const destLabel = [reg.kecamatan, reg.kota, reg.provinsi].filter(Boolean).join(", ");
+    const clipText = destLabel
+      ? `Asal: ${JNT_ORIGIN.kecamatan}, ${JNT_ORIGIN.kabupaten} | Tujuan: ${destLabel}`
+      : `Asal: ${JNT_ORIGIN.kecamatan}, ${JNT_ORIGIN.kabupaten}`;
+    try {
+      if (navigator.clipboard) await navigator.clipboard.writeText(clipText);
+      showToast("Info Asal (Purwakarta) & Tujuan disalin. Membuka web J&T Express...");
+    } catch {
+      showToast("Membuka halaman Cek Ongkir resmi J&T Express...");
+    }
+    window.open(JNT_ORIGIN.ratesUrl, "_blank", "noopener");
   });
 
   $("btn-clear-cart").addEventListener("click", () => {
@@ -1013,16 +1134,29 @@ function bindEvents() {
     if (state.cart.length === 0) return;
     const name = $("co-name").value.trim();
     const phone = $("co-phone").value.trim();
+    const region = getSelectedRegionData();
+    const address = $("co-address").value.trim();
+
     if (!name || !phone) {
       showToast("Mohon isi Nama Penerima dan No. WhatsApp terlebih dahulu.");
       $("co-name").focus();
       return;
     }
+    if (!region.provinsi || !region.kota || !region.kecamatan || !region.kelurahan) {
+      showToast("Mohon pilih Provinsi, Kab/Kota, Kecamatan, dan Kel/Desa tujuan.");
+      return;
+    }
+    if (!address) {
+      showToast("Mohon isi Detail Alamat pengiriman (jalan, no. rumah, patokan).");
+      $("co-address").focus();
+      return;
+    }
+
     await sendWhatsAppOrder(state.cart, {
       name,
       phone,
-      shipping: $("co-shipping").value,
-      address: $("co-address").value.trim()
+      ...region,
+      address
     });
     showToast("Mengarahkan ke WhatsApp Admin...");
   });
