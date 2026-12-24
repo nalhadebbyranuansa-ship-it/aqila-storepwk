@@ -292,6 +292,7 @@ function rebuildCatalog(rawItems, sourceLabel, updatedAt, hiddenOverride = null)
 }
 
 async function loadCatalog(forceRefresh = false) {
+  const isAdminView = new URLSearchParams(window.location.search).get("admin") === "1";
   setSyncPill("syncing", "Menyinkronkan...");
   const hasRemote = Boolean(
     String(state.config.APPS_SCRIPT_URL || "").trim() ||
@@ -302,22 +303,23 @@ async function loadCatalog(forceRefresh = false) {
     try {
       const remote = await fetchFromGoogleSpreadsheet(state.config, forceRefresh);
       if (remote) {
+        const publicLabel = isAdminView ? remote.sourceLabel : "Katalog Stok Live";
         localStorage.setItem(CACHE_KEY, JSON.stringify({
           savedAt: remote.updatedAt,
-          sourceLabel: remote.sourceLabel,
+          sourceLabel: publicLabel,
           items: remote.rawItems
         }));
-        rebuildCatalog(remote.rawItems, remote.sourceLabel, remote.updatedAt, remote.hiddenEmptyCount);
-        setSyncPill("live", "Google Sheet Live");
-        if (forceRefresh) showToast("Stok & foto berhasil disinkronkan dari Google Spreadsheet");
+        rebuildCatalog(remote.rawItems, publicLabel, remote.updatedAt, remote.hiddenEmptyCount);
+        setSyncPill("live", isAdminView ? "Google Sheet Live" : "Stok Live");
+        if (forceRefresh) showToast("Stok & foto produk berhasil diperbarui.");
         return;
       }
     } catch (err) {
-      showToast(`Gagal sync Google Sheet: ${err.message}`);
+      if (isAdminView) showToast(`Gagal sync Google Sheet: ${err.message}`);
     }
   }
 
-  // Fallback cache atau seed Excel bawaan
+  // Fallback cache atau data bawaan
   try {
     const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
     if (cached && Array.isArray(cached.items) && cached.items.length > 0 && hasRemote) {
@@ -331,11 +333,11 @@ async function loadCatalog(forceRefresh = false) {
 
   rebuildCatalog(
     SEED_CATALOG,
-    "Database Excel Bawaan (Siap Sync Google Sheet)",
+    isAdminView ? "Database Bawaan" : "Katalog AQILA STOREPWK",
     new Date().toISOString(),
     SEED_META?.emptyVariants ?? null
   );
-  setSyncPill("local", "Database Bawaan");
+  setSyncPill("local", "Katalog Bawaan");
 }
 
 function renderCategoryChips() {
