@@ -13,6 +13,7 @@ const CONFIG_KEY = "aqila_storepwk_config_v2";
 const CART_KEY = "aqila_storepwk_cart_v1";
 const CACHE_KEY = "aqila_storepwk_catalog_cache_v2";
 const ADMIN_SESSION_KEY = "aqila_admin_unlocked_v1";
+const ADMIN_PIN_SESSION_KEY = "aqila_admin_pin_v1";
 const PAGE_SIZE = 24;
 
 const $ = (id) => document.getElementById(id);
@@ -173,6 +174,8 @@ function requestAdminAccess(initialTab = "connection") {
 
 function lockAdminSession() {
   sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  sessionStorage.removeItem(ADMIN_PIN_SESSION_KEY);
+  $("adm-pin").value = "";
   $("settings-modal").classList.add("hidden");
   showToast("Panel Admin telah dikunci.");
 }
@@ -771,6 +774,9 @@ function openSettingsModal(initialTab = "connection") {
   $("cfg-min-stock").value = String(getMinStockThreshold());
   $("cfg-sync-sec").value = String(state.config.AUTO_SYNC_SECONDS ?? 120);
   $("cfg-auto-deduct").checked = Boolean(state.config.AUTO_DEDUCT_STOCK_ON_ORDER);
+  if (!$("adm-pin").value) {
+    $("adm-pin").value = sessionStorage.getItem(ADMIN_PIN_SESSION_KEY) || "";
+  }
 
   switchSettingsTab(initialTab);
   renderAdminSearchResults();
@@ -1043,6 +1049,7 @@ function bindEvents() {
       const expected = getExpectedAdminHash();
       if (hash === expected) {
         sessionStorage.setItem(ADMIN_SESSION_KEY, expected);
+        sessionStorage.setItem(ADMIN_PIN_SESSION_KEY, entered);
         $("admin-login-error").classList.add("hidden");
         $("admin-login-modal").classList.add("hidden");
         if (!$("adm-pin").value) $("adm-pin").value = entered;
