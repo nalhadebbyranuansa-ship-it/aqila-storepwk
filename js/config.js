@@ -1,7 +1,7 @@
 // Konfigurasi resmi AQILA STOREPWK — Terhubung Live ke Google Spreadsheet & WhatsApp
 export const DEFAULT_CONFIG = {
   STORE_NAME: "AQILA STOREPWK",
-  STORE_TAGLINE: "Gear & Lifestyle Pilihan • Stok Live Google Spreadsheet",
+  STORE_TAGLINE: "Eiger Adventure Collection • Order Cepat WhatsApp",
   WHATSAPP_NUMBER: "6287779956060", // Format internasional dari 087779956060
   GOOGLE_SHEET_ID: "1eQZd3JAW_RC-xeFIHQ-H6xDv61Bz_GD6jTppHsrJGN8",
   GOOGLE_SHEET_NAME: "Sheet1",
