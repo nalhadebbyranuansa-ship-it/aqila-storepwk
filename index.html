@@ -9,8 +9,8 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://nalhadebbyranuansa-ship-it.github.io/aqila-storepwk/" />
   <meta property="og:title" content="AQILA STOREPWK — Toko Online Resmi" />
-  <meta property="og:description" content="Belanja produk pilihan AQILA STOREPWK dengan stok real-time dari Google Spreadsheet & pemesanan cepat langsung ke WhatsApp." />
-  <meta property="og:image" content="https://nalhadebbyranuansa-ship-it.github.io/aqila-storepwk/assets/logo.jpg" />
+  <meta property="og:description" content="Belanja produk pilihan Eiger Adventure di AQILA STOREPWK, kirim J&T Express dari Purwakarta & order cepat via WhatsApp." />
+  <meta property="og:image" content="https://nalhadebbyranuansa-ship-it.github.io/aqila-storepwk/assets/promo-eiger.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/jpeg" href="./assets/logo.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -32,12 +32,12 @@
       </a>
 
       <div class="header-actions">
-        <div id="sync-pill" class="sync-pill" title="Sumber data produk">
+        <div id="sync-pill" class="sync-pill hidden" title="Sumber data produk">
           <span class="sync-dot" aria-hidden="true"></span>
           <span id="sync-status-text">Katalog Lokal</span>
         </div>
 
-        <button id="btn-sync-now" type="button" class="btn btn-ghost btn-sm" title="Tarik ulang stok & link foto terbaru dari Google Spreadsheet">
+        <button id="btn-sync-now" type="button" class="btn btn-ghost btn-sm hidden" title="Tarik ulang stok & link foto terbaru dari Google Spreadsheet">
           🔄 <span class="hide-xs">Sync Stok &amp; Foto</span>
         </button>
 
@@ -45,7 +45,7 @@
           🔗 <span class="hide-xs">Bagikan Toko</span>
         </button>
 
-        <button id="btn-open-settings" type="button" class="btn btn-ghost btn-sm" title="Pengaturan Google Spreadsheet, Stok & Link Foto">
+        <button id="btn-open-settings" type="button" class="btn btn-ghost btn-sm hidden" title="Pengaturan Google Spreadsheet, Stok & Link Foto">
           ⚙ <span class="hide-xs">Sheet &amp; Admin</span>
         </button>
 
@@ -57,40 +57,23 @@
   </header>
 
   <main id="top" class="container">
-    <section class="hero" aria-label="Pengenalan toko">
-      <div class="hero-card">
-        <div>
-          <span class="hero-eyebrow">★ Stok Live Google Spreadsheet • Fast Order WhatsApp</span>
-          <h2 class="hero-title">
-            Koleksi Pilihan <span>AQILA STOREPWK</span> Siap Kirim
-          </h2>
-          <p class="hero-desc">
-            Stok dan galeri foto produk tersinkronisasi langsung dengan Google Spreadsheet. Produk dengan stok kosong otomatis disembunyikan agar Anda hanya melihat barang yang siap dipesan via WhatsApp.
-          </p>
+    <section class="hero" aria-label="Promosi Eiger Adventure AQILA STOREPWK">
+      <div class="hero-promo-card">
+        <div class="hero-promo-media">
+          <img src="./assets/promo-eiger.jpg" alt="Promosi Produk Eiger Adventure — AQILA STOREPWK" />
+        </div>
+        <div class="hero-promo-bar">
+          <div class="hero-promo-caption">
+            <span class="hero-eyebrow">★ EIGER ADVENTURE COLLECTION • READY STOCK</span>
+            <p style="margin:6px 0 0;color:var(--text-secondary);font-size:0.86rem;">
+              Pengiriman via <strong>J&amp;T Express</strong> dari Kel. Purwamekar, Kec. Purwakarta, Kab. Purwakarta, Jawa Barat.
+            </p>
+          </div>
           <div class="hero-cta-row">
-            <a href="#katalog" class="btn btn-gold">Jelajahi Katalog Ready</a>
+            <a href="#katalog" class="btn btn-gold">Jelajahi Katalog</a>
             <a id="hero-wa-link" href="https://wa.me/6287779956060" target="_blank" rel="noopener" class="btn btn-wa">
               💬 Chat Admin WhatsApp
             </a>
-          </div>
-        </div>
-
-        <div class="hero-stats-panel" aria-label="Ringkasan stok toko">
-          <div class="stat-box">
-            <div class="stat-value" id="stat-ready-products">-</div>
-            <div class="stat-label">Produk Ready Tampil</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-value" id="stat-ready-variants">-</div>
-            <div class="stat-label">Varian Tersedia</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-value" id="stat-categories">-</div>
-            <div class="stat-label">Kategori Produk</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-value" id="stat-hidden-empty">-</div>
-            <div class="stat-label">Stok 0 Disembunyikan</div>
           </div>
         </div>
       </div>
@@ -253,17 +236,51 @@
             <label class="form-label" for="co-phone">No. HP / WhatsApp *</label>
             <input id="co-phone" class="input" placeholder="0812xxxxxxxx" />
           </div>
+
           <div class="form-group">
-            <label class="form-label" for="co-shipping">Metode Pengiriman</label>
-            <select id="co-shipping" class="select">
-              <option value="Kirim Ekspedisi (JNE / J&T / SiCepat)">Kirim Ekspedisi (JNE / J&amp;T / SiCepat)</option>
-              <option value="Ambil Langsung di Toko (Purwakarta)">Ambil Langsung di Toko (Purwakarta)</option>
-              <option value="Kurir Lokal / COD Area Purwakarta">Kurir Lokal / COD Area Purwakarta</option>
+            <label class="form-label" for="co-provinsi">Provinsi *</label>
+            <select id="co-provinsi" class="select">
+              <option value="">Memuat daftar provinsi...</option>
             </select>
           </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label" for="co-address">Alamat Lengkap / Catatan</label>
-            <textarea id="co-address" class="textarea" rows="2" placeholder="Tulis alamat lengkap atau catatan tambahan..."></textarea>
+          <div class="form-group">
+            <label class="form-label" for="co-kota">Kabupaten / Kota *</label>
+            <select id="co-kota" class="select" disabled>
+              <option value="">Pilih Provinsi terlebih dahulu</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="co-kecamatan">Kecamatan *</label>
+            <select id="co-kecamatan" class="select" disabled>
+              <option value="">Pilih Kab/Kota terlebih dahulu</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="co-kelurahan">Kelurahan / Desa *</label>
+            <select id="co-kelurahan" class="select" disabled>
+              <option value="">Pilih Kecamatan terlebih dahulu</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="co-address">Detail Alamat (Jalan, No. Rumah, RT/RW, Patokan) *</label>
+            <textarea id="co-address" class="textarea" rows="2" placeholder="Contoh: Jl. Veteran No. 12, RT 02/RW 04, dekat Masjid..."></textarea>
+          </div>
+
+          <div class="jnt-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+              <strong style="color:#f87171;font-size:0.86rem;">🚚 Ekspedisi J&amp;T Express</strong>
+              <span class="badge" style="background:rgba(248,113,113,0.16);color:#fecaca;">Wajib J&amp;T</span>
+            </div>
+            <div style="font-size:0.78rem;color:var(--text-secondary);line-height:1.45;">
+              <div><strong>Asal Kirim:</strong> Kel. Purwamekar, Kec. Purwakarta, Kab. Purwakarta, Jawa Barat</div>
+              <div><strong>Tujuan:</strong> <span id="co-jnt-dest">Pilih wilayah tujuan di atas</span></div>
+              <div><strong>Estimasi Berat:</strong> <span id="co-jnt-weight">350 gr</span></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+              <button id="btn-cek-ongkir-jnt" type="button" class="btn btn-ghost btn-sm" style="flex:1;border-color:rgba(248,113,113,0.45);color:#fecaca;">
+                🌐 Cek Ongkir di Web J&amp;T Express
+              </button>
+            </div>
           </div>
         </div>
       </div>
