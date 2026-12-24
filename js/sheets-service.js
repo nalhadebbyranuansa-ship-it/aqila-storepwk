@@ -313,36 +313,45 @@ export async function fetchFromGoogleSpreadsheet(config, forceRefresh = false) {
   const scriptUrl = String(config.APPS_SCRIPT_URL || "").trim();
   const sheetInput = String(config.GOOGLE_SHEET_ID || "").trim();
   const sheetName = String(config.GOOGLE_SHEET_NAME || "Sheet1").trim() || "Sheet1";
+  let lastError = null;
 
   // Prioritas 1: Apps Script Web App (/exec)
   if (scriptUrl) {
-    const sep = scriptUrl.includes("?") ? "&" : "?";
-    const endpoint = `${scriptUrl}${sep}action=getCatalog${forceRefresh ? "&refresh=1" : ""}&_t=${Date.now()}`;
-    const res = await fetch(endpoint, { method: "GET" });
-    if (!res.ok) throw new Error(`HTTP ${res.status} saat mengakses Apps Script`);
-    const data = await res.json();
-    if (!data.ok) throw new Error(data.error || "Apps Script mengembalikan error");
-    return {
-      source: "apps-script",
-      sourceLabel: "Google Apps Script (Live 2-Arah)",
-      updatedAt: data.updatedAt || new Date().toISOString(),
-      hiddenEmptyCount: data.hiddenEmptyCount,
-      rawItems: data.items || []
-    };
+    try {
+      const sep = scriptUrl.includes("?") ? "&" : "?";
+      const endpoint = `${scriptUrl}${sep}action=getCatalog${forceRefresh ? "&refresh=1" : ""}&_t=${Date.now()}`;
+      const res = await fetch(endpoint, { method: "GET" });
+      if (!res.ok) throw new Error(`HTTP ${res.status} saat mengakses Apps Script`);
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "Apps Script mengembalikan error");
+      return {
+        source: "apps-script",
+        sourceLabel: "Google Apps Script (Live 2-Arah)",
+        updatedAt: data.updatedAt || new Date().toISOString(),
+        hiddenEmptyCount: data.hiddenEmptyCount,
+        rawItems: data.items || []
+      };
+    } catch (err) {
+      lastError = err;
+    }
   }
 
   // Prioritas 2: Published CSV URL langsung
   if (sheetInput && sheetInput.includes("output=csv")) {
-    const res = await fetch(`${sheetInput}${sheetInput.includes("?") ? "&" : "?"}_t=${Date.now()}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status} saat membaca CSV Google Sheet`);
-    const csvText = await res.text();
-    const rawItems = parseCsvRows(csvText);
-    return {
-      source: "google-csv",
-      sourceLabel: "Google Sheet CSV (Live)",
-      updatedAt: new Date().toISOString(),
-      rawItems
-    };
+    try {
+      const res = await fetch(`${sheetInput}${sheetInput.includes("?") ? "&" : "?"}_t=${Date.now()}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status} saat membaca CSV Google Sheet`);
+      const csvText = await res.text();
+      const rawItems = parseCsvRows(csvText);
+      return {
+        source: "google-csv",
+        sourceLabel: "Google Sheet CSV (Live)",
+        updatedAt: new Date().toISOString(),
+        rawItems
+      };
+    } catch (err) {
+      lastError = err;
+    }
   }
 
   // Prioritas 3: Google Sheet ID atau URL standar -> gviz/tq endpoint (filter stok > 0 dulu agar ringan)
@@ -370,6 +379,7 @@ export async function fetchFromGoogleSpreadsheet(config, forceRefresh = false) {
     };
   }
 
+  if (lastError) throw lastError;
   return null;
 }
 
