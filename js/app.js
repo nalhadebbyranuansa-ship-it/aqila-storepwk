@@ -12,6 +12,7 @@ import {
 const CONFIG_KEY = "aqila_storepwk_config_v2";
 const CART_KEY = "aqila_storepwk_cart_v1";
 const CACHE_KEY = "aqila_storepwk_catalog_cache_v2";
+const ADMIN_SESSION_KEY = "aqila_admin_unlocked_v1";
 const PAGE_SIZE = 24;
 
 const $ = (id) => document.getElementById(id);
@@ -136,6 +137,44 @@ function applyAdminVisibility() {
   const isLocal = ["localhost", "127.0.0.1", ""].includes(window.location.hostname);
   const showAdminBtn = isLocal || params.get("admin") === "1";
   $("btn-open-settings").classList.toggle("hidden", !showAdminBtn);
+}
+
+async function sha256Hex(text) {
+  const bytes = new TextEncoder().encode(String(text || ""));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function getExpectedAdminHash() {
+  return String(state.config.ADMIN_PASSWORD_HASH || DEFAULT_CONFIG.ADMIN_PASSWORD_HASH || "").trim().toLowerCase();
+}
+
+function isAdminUnlocked() {
+  const expected = getExpectedAdminHash();
+  if (!expected) return true;
+  return sessionStorage.getItem(ADMIN_SESSION_KEY) === expected;
+}
+
+let pendingAdminTab = "connection";
+function requestAdminAccess(initialTab = "connection") {
+  if (isAdminUnlocked()) {
+    openSettingsModal(initialTab);
+    return;
+  }
+  pendingAdminTab = initialTab;
+  $("admin-login-password").value = "";
+  $("admin-login-password").type = "password";
+  $("admin-login-error").classList.add("hidden");
+  $("admin-login-modal").classList.remove("hidden");
+  setTimeout(() => $("admin-login-password").focus(), 40);
+}
+
+function lockAdminSession() {
+  sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  $("settings-modal").classList.add("hidden");
+  showToast("Panel Admin telah dikunci.");
 }
 
 function applyDeepLinkParams() {
@@ -982,10 +1021,41 @@ function bindEvents() {
     showToast("Mengarahkan ke WhatsApp Admin...");
   });
 
-  // Settings & Admin
-  $("btn-open-settings").addEventListener("click", () => openSettingsModal("connection"));
-  $("btn-footer-admin").addEventListener("click", () => openSettingsModal("connection"));
+  // Settings & Admin (terproteksi password)
+  $("btn-open-settings").addEventListener("click", () => requestAdminAccess("connection"));
+  $("btn-footer-admin").addEventListener("click", () => requestAdminAccess("connection"));
+  $("btn-lock-admin").addEventListener("click", lockAdminSession);
   $("btn-close-settings").addEventListener("click", () => $("settings-modal").classList.add("hidden"));
+
+  $("btn-close-admin-login").addEventListener("click", () => $("admin-login-modal").classList.add("hidden"));
+  $("admin-login-modal").addEventListener("click", (e) => {
+    if (e.target === $("admin-login-modal")) $("admin-login-modal").classList.add("hidden");
+  });
+  $("btn-toggle-pw").addEventListener("click", () => {
+    const inp = $("admin-login-password");
+    inp.type = inp.type === "password" ? "text" : "password";
+  });
+  $("admin-login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const entered = $("admin-login-password").value;
+    try {
+      const hash = await sha256Hex(entered);
+      const expected = getExpectedAdminHash();
+      if (hash === expected) {
+        sessionStorage.setItem(ADMIN_SESSION_KEY, expected);
+        $("admin-login-error").classList.add("hidden");
+        $("admin-login-modal").classList.add("hidden");
+        if (!$("adm-pin").value) $("adm-pin").value = entered;
+        openSettingsModal(pendingAdminTab);
+        showToast("Berhasil masuk Panel Admin.");
+      } else {
+        $("admin-login-error").classList.remove("hidden");
+        $("admin-login-password").select();
+      }
+    } catch {
+      showToast("Browser tidak mendukung verifikasi WebCrypto.");
+    }
+  });
   $("settings-modal").addEventListener("click", (e) => {
     if (e.target === $("settings-modal")) $("settings-modal").classList.add("hidden");
   });
@@ -1108,6 +1178,7 @@ function bindEvents() {
       $("product-modal").classList.add("hidden");
       $("cart-drawer").classList.add("hidden");
       $("settings-modal").classList.add("hidden");
+      $("admin-login-modal").classList.add("hidden");
     }
   });
 }
@@ -1119,6 +1190,9 @@ async function init() {
   bindEvents();
   await loadCatalog(false);
   applyDeepLinkParams();
+  if (new URLSearchParams(window.location.search).get("admin") === "1") {
+    requestAdminAccess("connection");
+  }
   setupAutoSync();
 }
 
