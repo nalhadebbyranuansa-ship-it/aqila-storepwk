@@ -7,5 +7,7 @@ export const DEFAULT_CONFIG = {
   GOOGLE_SHEET_NAME: "Sheet1",
   APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbyZihZMT2mjeHHn6pMkfeR4XcBW41ki6ZNS825BpwHoAO-DbgCobTkCi6XlfCAUrJ4mTg/exec",
   AUTO_DEDUCT_STOCK_ON_ORDER: false,
-  AUTO_SYNC_SECONDS: 60
+  AUTO_SYNC_SECONDS: 60,
+  // SHA-256 hash dari password admin (tidak menyimpan password polos di kode publik)
+  ADMIN_PASSWORD_HASH: "f610fbb0a16efbf65831f6d214757aea25e53ba2e79bd4beaff6112cd8c7ae4a"
 };
