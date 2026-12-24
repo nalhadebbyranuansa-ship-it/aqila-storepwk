@@ -310,12 +310,36 @@ function parseCsvRows(csvText) {
  * Ambil katalog terbaru dari Google Spreadsheet sesuai konfigurasi aktif
  */
 export async function fetchFromGoogleSpreadsheet(config, forceRefresh = false) {
+  const proxyBase = String(config.PROXY_API_BASE || "").trim().replace(/\/+$/, "");
   const scriptUrl = String(config.APPS_SCRIPT_URL || "").trim();
   const sheetInput = String(config.GOOGLE_SHEET_ID || "").trim();
   const sheetName = String(config.GOOGLE_SHEET_NAME || "Sheet1").trim() || "Sheet1";
   let lastError = null;
 
-  // Prioritas 1: Apps Script Web App (/exec)
+  // Prioritas 1: Proxy API same-origin (/api/catalog) di Cloudflare Pages
+  if (proxyBase && !scriptUrl && !sheetInput && window.location.protocol.startsWith("http")) {
+    try {
+      const endpoint = `${proxyBase}/catalog${forceRefresh ? `?refresh=1&_t=${Date.now()}` : ""}`;
+      const res = await fetch(endpoint, { method: "GET" });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.ok && Array.isArray(data.items)) {
+          return {
+            source: "proxy-api",
+            sourceLabel: "Proxy API Server (Live 2-Arah)",
+            updatedAt: data.updatedAt || new Date().toISOString(),
+            hiddenEmptyCount: data.hiddenEmptyCount,
+            rawItems: data.items
+          };
+        }
+        throw new Error(data.error || "Proxy API mengembalikan error");
+      }
+    } catch (err) {
+      lastError = err;
+    }
+  }
+
+  // Prioritas 2: Apps Script Web App (/exec) override manual dari panel admin
   if (scriptUrl) {
     try {
       const sep = scriptUrl.includes("?") ? "&" : "?";
@@ -326,7 +350,7 @@ export async function fetchFromGoogleSpreadsheet(config, forceRefresh = false) {
       if (!data.ok) throw new Error(data.error || "Apps Script mengembalikan error");
       return {
         source: "apps-script",
-        sourceLabel: "Google Apps Script (Live 2-Arah)",
+        sourceLabel: "Apps Script (Live 2-Arah)",
         updatedAt: data.updatedAt || new Date().toISOString(),
         hiddenEmptyCount: data.hiddenEmptyCount,
         rawItems: data.items || []
@@ -336,16 +360,16 @@ export async function fetchFromGoogleSpreadsheet(config, forceRefresh = false) {
     }
   }
 
-  // Prioritas 2: Published CSV URL langsung
+  // Prioritas 3: Published CSV URL langsung
   if (sheetInput && sheetInput.includes("output=csv")) {
     try {
       const res = await fetch(`${sheetInput}${sheetInput.includes("?") ? "&" : "?"}_t=${Date.now()}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status} saat membaca CSV Google Sheet`);
+      if (!res.ok) throw new Error(`HTTP ${res.status} saat membaca CSV`);
       const csvText = await res.text();
       const rawItems = parseCsvRows(csvText);
       return {
         source: "google-csv",
-        sourceLabel: "Google Sheet CSV (Live)",
+        sourceLabel: "Database CSV (Live)",
         updatedAt: new Date().toISOString(),
         rawItems
       };
@@ -354,15 +378,14 @@ export async function fetchFromGoogleSpreadsheet(config, forceRefresh = false) {
     }
   }
 
-  // Prioritas 3: Google Sheet ID atau URL standar -> gviz/tq endpoint (filter stok > 0 dulu agar ringan)
+  // Prioritas 4: Google Sheet ID atau URL standar -> gviz/tq endpoint
   const sheetId = extractSpreadsheetId(sheetInput);
   if (sheetId) {
     const filteredUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(sheetName)}&tq=${encodeURIComponent("select * where J > 0")}&_t=${Date.now()}`;
     let res = await fetch(filteredUrl);
-    if (!res.ok) throw new Error(`HTTP ${res.status}. Pastikan akses Google Sheet diatur ke "Anyone with the link -> Viewer".`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}. Pastikan akses Share diatur ke "Anyone with the link -> Viewer".`);
     let text = await res.text();
     let rawItems = parseGvizResponse(text);
-    // Fallback tanpa query WHERE J > 0 jika kolom J bertipe teks di Sheet
     if (rawItems.length === 0) {
       const fullUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(sheetName)}&_t=${Date.now()}`;
       res = await fetch(fullUrl);
@@ -373,7 +396,7 @@ export async function fetchFromGoogleSpreadsheet(config, forceRefresh = false) {
     }
     return {
       source: "google-gviz",
-      sourceLabel: "Google Sheet Langsung (Live)",
+      sourceLabel: "Database Sheet Langsung (Live)",
       updatedAt: new Date().toISOString(),
       rawItems
     };
@@ -385,53 +408,91 @@ export async function fetchFromGoogleSpreadsheet(config, forceRefresh = false) {
 
 export async function searchVariantsRemote(config, query) {
   const scriptUrl = String(config.APPS_SCRIPT_URL || "").trim();
-  if (!scriptUrl) return null;
-  const sep = scriptUrl.includes("?") ? "&" : "?";
-  const res = await fetch(`${scriptUrl}${sep}action=searchVariants&q=${encodeURIComponent(query || "")}&limit=25`);
-  if (!res.ok) return null;
-  const data = await res.json();
-  return data.ok ? (data.items || []) : null;
+  const proxyBase = String(config.PROXY_API_BASE || "").trim().replace(/\/+$/, "");
+
+  if (scriptUrl) {
+    const sep = scriptUrl.includes("?") ? "&" : "?";
+    const res = await fetch(`${scriptUrl}${sep}action=searchVariants&q=${encodeURIComponent(query || "")}&limit=25`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.ok ? (data.items || []) : null;
+  }
+
+  if (proxyBase && window.location.protocol.startsWith("http")) {
+    const res = await fetch(`${proxyBase}/search?q=${encodeURIComponent(query || "")}&limit=25`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.ok ? (data.items || []) : null;
+  }
+
+  return null;
 }
 
 /**
- * Update stok / link foto / harga varian langsung ke Google Spreadsheet via Apps Script
+ * Update stok / link foto / harga varian via Proxy API atau Apps Script override
  */
 export async function updateVariantToSheet(config, payload) {
   const scriptUrl = String(config.APPS_SCRIPT_URL || "").trim();
-  if (!scriptUrl) {
-    throw new Error("URL Google Apps Script (/exec) belum diatur. Isi URL Apps Script di Pengaturan Sheet untuk menyimpan perubahan ke Google Spreadsheet.");
+  const proxyBase = String(config.PROXY_API_BASE || "").trim().replace(/\/+$/, "");
+
+  if (scriptUrl) {
+    const res = await fetch(scriptUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "updateVariant",
+        ...payload
+      })
+    });
+    if (!res.ok) throw new Error(`Gagal menghubungi server (HTTP ${res.status})`);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "Gagal menyimpan perubahan.");
+    return data;
   }
 
-  const res = await fetch(scriptUrl, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({
-      action: "updateVariant",
-      ...payload
-    })
-  });
+  if (proxyBase && window.location.protocol.startsWith("http")) {
+    const res = await fetch(`${proxyBase}/admin/update`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+    if (!res.ok || !data.ok) throw new Error(data.error || `Gagal menyimpan (HTTP ${res.status})`);
+    return data;
+  }
 
-  if (!res.ok) throw new Error(`Gagal menghubungi Apps Script (HTTP ${res.status})`);
-  const data = await res.json();
-  if (!data.ok) throw new Error(data.error || "Gagal menyimpan ke Google Spreadsheet.");
-  return data;
+  throw new Error("Proxy API atau URL Apps Script belum aktif.");
 }
 
 /**
- * Catat pesanan WhatsApp ke sheet PESANAN_ONLINE (opsional potong stok)
+ * Catat pesanan WhatsApp via Proxy API atau Apps Script override
  */
 export async function recordOrderToSheet(config, orderPayload) {
   const scriptUrl = String(config.APPS_SCRIPT_URL || "").trim();
-  if (!scriptUrl) return { ok: false, skipped: true };
+  const proxyBase = String(config.PROXY_API_BASE || "").trim().replace(/\/+$/, "");
 
-  const res = await fetch(scriptUrl, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({
-      action: "createOrder",
-      ...orderPayload
-    })
-  });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return await res.json();
+  if (scriptUrl) {
+    const res = await fetch(scriptUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "createOrder",
+        ...orderPayload
+      })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  }
+
+  if (proxyBase && window.location.protocol.startsWith("http")) {
+    const res = await fetch(`${proxyBase}/order`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(orderPayload)
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  }
+
+  return { ok: false, skipped: true };
 }
