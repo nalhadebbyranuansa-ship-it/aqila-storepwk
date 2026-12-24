@@ -211,7 +211,7 @@ function applyDeepLinkParams() {
 function updateBrandLinks() {
   const wa = String(state.config.WHATSAPP_NUMBER || "6287779956060").replace(/\D/g, "");
   $("ui-store-name").textContent = state.config.STORE_NAME || "AQILA STOREPWK";
-  $("ui-store-tagline").textContent = state.config.STORE_TAGLINE || "Gear & Lifestyle Pilihan • Order Mudah via WhatsApp";
+  $("ui-store-tagline").textContent = DEFAULT_CONFIG.STORE_TAGLINE;
   $("hero-wa-link").href = `https://wa.me/${wa}?text=${encodeURIComponent("Halo Admin AQILA STOREPWK, saya ingin bertanya tentang produk yang ready.")}`;
   $("footer-wa-link").href = `https://wa.me/${wa}`;
   $("footer-wa-link").textContent = formatWaDisplay(wa);
