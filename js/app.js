@@ -9,9 +9,9 @@ import {
   updateVariantToSheet
 } from "./sheets-service.js";
 
-const CONFIG_KEY = "aqila_storepwk_config_v1";
+const CONFIG_KEY = "aqila_storepwk_config_v2";
 const CART_KEY = "aqila_storepwk_cart_v1";
-const CACHE_KEY = "aqila_storepwk_catalog_cache_v1";
+const CACHE_KEY = "aqila_storepwk_catalog_cache_v2";
 const PAGE_SIZE = 24;
 
 const $ = (id) => document.getElementById(id);
@@ -40,11 +40,18 @@ const state = {
 function loadConfig() {
   try {
     const saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || "{}");
-    return {
+    const merged = {
       ...DEFAULT_CONFIG,
       minStockThreshold: 1,
       ...saved
     };
+    if (!String(merged.GOOGLE_SHEET_ID || "").trim() && DEFAULT_CONFIG.GOOGLE_SHEET_ID) {
+      merged.GOOGLE_SHEET_ID = DEFAULT_CONFIG.GOOGLE_SHEET_ID;
+    }
+    if (!String(merged.APPS_SCRIPT_URL || "").trim() && DEFAULT_CONFIG.APPS_SCRIPT_URL) {
+      merged.APPS_SCRIPT_URL = DEFAULT_CONFIG.APPS_SCRIPT_URL;
+    }
+    return merged;
   } catch {
     return { ...DEFAULT_CONFIG, minStockThreshold: 1 };
   }
