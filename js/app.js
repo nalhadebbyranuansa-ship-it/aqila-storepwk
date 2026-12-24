@@ -16,9 +16,9 @@ import {
   JNT_ORIGIN
 } from "./regions-service.js";
 
-const CONFIG_KEY = "aqila_storepwk_config_v2";
+const CONFIG_KEY = "aqila_storepwk_config_v3";
 const CART_KEY = "aqila_storepwk_cart_v1";
-const CACHE_KEY = "aqila_storepwk_catalog_cache_v2";
+const CACHE_KEY = "aqila_storepwk_catalog_cache_v3";
 const ADMIN_SESSION_KEY = "aqila_admin_unlocked_v1";
 const ADMIN_PIN_SESSION_KEY = "aqila_admin_pin_v1";
 const PAGE_SIZE = 24;
@@ -291,13 +291,18 @@ function rebuildCatalog(rawItems, sourceLabel, updatedAt, hiddenOverride = null)
   renderAdminSearchResults();
 }
 
+function hasRemoteBackend(cfg = state.config) {
+  return Boolean(
+    String(cfg.PROXY_API_BASE || "").trim() ||
+    String(cfg.APPS_SCRIPT_URL || "").trim() ||
+    String(cfg.GOOGLE_SHEET_ID || "").trim()
+  );
+}
+
 async function loadCatalog(forceRefresh = false) {
   const isAdminView = new URLSearchParams(window.location.search).get("admin") === "1";
   setSyncPill("syncing", "Menyinkronkan...");
-  const hasRemote = Boolean(
-    String(state.config.APPS_SCRIPT_URL || "").trim() ||
-    String(state.config.GOOGLE_SHEET_ID || "").trim()
-  );
+  const hasRemote = hasRemoteBackend();
 
   if (hasRemote) {
     try {
@@ -805,8 +810,8 @@ async function sendWhatsAppOrder(items, customer = null) {
 
   message += `\nMohon info konfirmasi ketersediaan & total ongkir J&T Express + total pembayaran. Terima kasih!`;
 
-  // Catat ke Google Sheet PESANAN_ONLINE jika Apps Script tersedia
-  if (String(state.config.APPS_SCRIPT_URL || "").trim()) {
+  // Catat order via Proxy API atau Apps Script override jika tersedia
+  if (hasRemoteBackend()) {
     try {
       await recordOrderToSheet(state.config, {
         orderId,
@@ -865,7 +870,7 @@ async function renderAdminSearchResults() {
     .filter((v) => !qLower || v.nama_produk.toLowerCase().includes(qLower) || v.barcode_varian.toLowerCase().includes(qLower) || v.barcode_induk.toLowerCase().includes(qLower))
     .slice(0, 20);
 
-  if (String(state.config.APPS_SCRIPT_URL || "").trim() && q.length >= 2) {
+  if ((String(state.config.APPS_SCRIPT_URL || "").trim() || String(state.config.PROXY_API_BASE || "").trim()) && q.length >= 2) {
     clearTimeout(adminSearchTimer);
     adminSearchTimer = setTimeout(async () => {
       try {
@@ -940,11 +945,7 @@ function populateAdminEditForm(variant) {
 function setupAutoSync() {
   if (state.syncTimer) clearInterval(state.syncTimer);
   const sec = Number(state.config.AUTO_SYNC_SECONDS) || 0;
-  const hasRemote = Boolean(
-    String(state.config.APPS_SCRIPT_URL || "").trim() ||
-    String(state.config.GOOGLE_SHEET_ID || "").trim()
-  );
-  if (sec >= 15 && hasRemote) {
+  if (sec >= 15 && hasRemoteBackend()) {
     state.syncTimer = setInterval(() => loadCatalog(true), sec * 1000);
   }
 }
@@ -1295,11 +1296,11 @@ function bindEvents() {
     };
 
     try {
-      if (String(state.config.APPS_SCRIPT_URL || "").trim()) {
+      if (String(state.config.APPS_SCRIPT_URL || "").trim() || String(state.config.PROXY_API_BASE || "").trim()) {
         await updateVariantToSheet(state.config, updatedPayload);
-        showToast("Berhasil disimpan langsung ke Google Spreadsheet!");
+        showToast("Berhasil disimpan ke database toko!");
       } else {
-        showToast("Tersimpan di preview lokal (Isi URL Apps Script agar tersimpan ke Google Sheet).");
+        showToast("Tersimpan di preview lokal.");
       }
 
       // Perbarui langsung di state agar efek stok 0 / link foto terlihat instan!
