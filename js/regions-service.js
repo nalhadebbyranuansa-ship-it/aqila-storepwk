@@ -1,23 +1,35 @@
 /**
  * Layanan Data Wilayah Administratif Indonesia (Provinsi, Kab/Kota, Kecamatan, Kel/Desa)
- * Menggunakan mirror publik CORS-enabled (emsifa.github.io & www.emsifa.com) dengan cache lokal.
+ * Mengutamakan endpoint same-origin (/api/regions/*) di Cloudflare Pages agar bebas CORS & menyembunyikan sumber upstream.
  */
 
-const BASES = [
-  "https://emsifa.github.io/api-wilayah-indonesia/api",
-  "https://www.emsifa.com/api-wilayah-indonesia/api"
-];
-
+const DIRECT_FALLBACK_BASE = "https://emsifa.github.io/api-wilayah-indonesia/api";
 const cache = new Map();
 
-async function fetchJsonWithMirror(relativePath) {
+async function fetchJsonWithProxy(relativePath) {
   if (cache.has(relativePath)) return cache.get(relativePath);
 
+  const candidates = [];
+  if (window.location.protocol.startsWith("http")) {
+    candidates.push(`/api/regions/${relativePath}`);
+  }
+  candidates.push(`${DIRECT_FALLBACK_BASE}/${relativePath}`);
+
   let lastErr = null;
-  for (const base of BASES) {
+  for (const url of candidates) {
     try {
-      const res = await fetch(`${base}/${relativePath}`);
+      const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const ctype = res.headers.get("content-type") || "";
+      if (!ctype.includes("application/json")) {
+        const txt = await res.text();
+        if (txt.trim().startsWith("<")) throw new Error("Non-JSON response");
+        const parsed = JSON.parse(txt);
+        if (!Array.isArray(parsed)) throw new Error("Format wilayah tidak valid");
+        const sorted = [...parsed].sort((a, b) => a.name.localeCompare(b.name, "id"));
+        cache.set(relativePath, sorted);
+        return sorted;
+      }
       const data = await res.json();
       if (!Array.isArray(data)) throw new Error("Format wilayah tidak valid");
       const sorted = [...data].sort((a, b) => a.name.localeCompare(b.name, "id"));
@@ -31,19 +43,19 @@ async function fetchJsonWithMirror(relativePath) {
 }
 
 export function fetchProvinces() {
-  return fetchJsonWithMirror("provinces.json");
+  return fetchJsonWithProxy("provinces.json");
 }
 
 export function fetchRegencies(provinceId) {
-  return fetchJsonWithMirror(`regencies/${encodeURIComponent(provinceId)}.json`);
+  return fetchJsonWithProxy(`regencies/${encodeURIComponent(provinceId)}.json`);
 }
 
 export function fetchDistricts(regencyId) {
-  return fetchJsonWithMirror(`districts/${encodeURIComponent(regencyId)}.json`);
+  return fetchJsonWithProxy(`districts/${encodeURIComponent(regencyId)}.json`);
 }
 
 export function fetchVillages(districtId) {
-  return fetchJsonWithMirror(`villages/${encodeURIComponent(districtId)}.json`);
+  return fetchJsonWithProxy(`villages/${encodeURIComponent(districtId)}.json`);
 }
 
 export const JNT_ORIGIN = {
